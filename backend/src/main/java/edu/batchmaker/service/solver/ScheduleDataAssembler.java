@@ -50,10 +50,24 @@ public class ScheduleDataAssembler {
                            Map<Long, Laboratory> labsById) {
     }
 
+    /** Whole-term snapshot (every department). */
     @Transactional(readOnly = true)
     public Snapshot assemble(AcademicTerm term, double maxSeconds,
                              List<SolverPayload.PreviousAssignment> previous,
                              List<SolverPayload.PreviousAssignment> locked) {
+        return assemble(term, maxSeconds, previous, locked, null);
+    }
+
+    /**
+     * Snapshot for a term, optionally narrowed to one department so generation
+     * schedules only that department's practicals. A null {@code departmentId}
+     * includes every department.
+     */
+    @Transactional(readOnly = true)
+    public Snapshot assemble(AcademicTerm term, double maxSeconds,
+                             List<SolverPayload.PreviousAssignment> previous,
+                             List<SolverPayload.PreviousAssignment> locked,
+                             Long departmentId) {
 
         List<DayOfWeek> days = workingDayRepository.findByActiveTrueOrderByDayOrderAsc().stream()
                 .map(WorkingDay::getDayOfWeek).toList();
@@ -62,7 +76,7 @@ public class ScheduleDataAssembler {
 
         List<Laboratory> labs = labRepository.findByStatusOrderByLabNameAsc(LabStatus.ACTIVE);
         List<Faculty> faculty = facultyRepository.findByStatusOrderByNameAsc(RecordStatus.ACTIVE);
-        List<Practical> practicals = practicalRepository.findActiveForTerm(term.getId());
+        List<Practical> practicals = practicalRepository.findActiveForTerm(term.getId(), departmentId);
 
         Map<Long, List<Long>> qualifications = qualificationsByFaculty();
         Map<Long, Map<AvailabilityType, List<List<Object>>>> facultyCells = facultyAvailabilityCells();

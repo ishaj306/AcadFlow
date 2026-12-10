@@ -31,39 +31,84 @@ from .models import (
 TIGHT_UTILISATION = 0.85
 
 
-def _maximal_run_lengths(slots) -> list[int]:
-    """Lengths, in minutes, of each maximal contiguous run of teachable slots.
+def _slot_runs(slots) -> list[list[int]]:
+    """Maximal contiguous runs of teachable slots, each as its list of period lengths.
 
     A run ends at the first non-teachable period or wherever one slot does not
-    begin exactly when the previous ends - the same rule the engine uses, so the
-    block sizes here match what can actually be scheduled.
+    begin exactly when the previous ends - the same boundary rule the engine's
+    ``_enumerate_placements`` uses, so these runs are exactly the material the
+    engine has to place practicals into.
     """
     ordered = sorted(slots, key=lambda s: s.order)
-    runs: list[int] = []
-    current = 0
+    runs: list[list[int]] = []
+    current: list[int] = []
     prev_end: int | None = None
     for slot in ordered:
         if not slot.teachable:
             if current:
                 runs.append(current)
-            current = 0
+            current = []
             prev_end = None
             continue
         if prev_end is not None and slot.start_minute != prev_end:
             runs.append(current)
-            current = 0
-        current += slot.end_minute - slot.start_minute
+            current = []
+        current.append(slot.end_minute - slot.start_minute)
         prev_end = slot.end_minute
     if current:
         runs.append(current)
     return runs
 
 
-def _blocks_per_day(runs: list[int], duration: int) -> int:
-    """How many non-overlapping blocks of `duration` fit across a day's runs."""
+def _duration_fits(runs: list[list[int]], duration: int) -> bool:
+    """True if some contiguous sub-run of whole periods sums to *exactly* ``duration``.
+
+    This is the engine's hard placement rule (``end - start == duration``). A
+    120-minute practical against a single 210-minute block does NOT fit - the
+    arithmetic ``run // duration`` used elsewhere would wrongly say it does,
+    which is the false-FEASIBLE bug this guards against.
+    """
+    if duration <= 0:
+        return False
+    for run in runs:
+        for i in range(len(run)):
+            total = 0
+            for j in range(i, len(run)):
+                total += run[j]
+                if total == duration:
+                    return True
+                if total > duration:
+                    break
+    return False
+
+
+def _blocks_per_day(runs: list[list[int]], duration: int) -> int:
+    """Max non-overlapping exact-fit blocks of ``duration`` across a day's runs.
+
+    Greedily packs each run with contiguous sub-runs that sum to exactly
+    ``duration`` (the engine's fit rule), so the capacity figure cannot count a
+    block the engine could never actually place.
+    """
     if duration <= 0:
         return 0
-    return sum(run // duration for run in runs)
+    count = 0
+    for run in runs:
+        i, n = 0, len(run)
+        while i < n:
+            total = 0
+            placed = False
+            for j in range(i, n):
+                total += run[j]
+                if total == duration:
+                    count += 1
+                    i = j + 1
+                    placed = True
+                    break
+                if total > duration:
+                    break
+            if not placed:
+                i += 1
+    return count
 
 
 def audit(request: SolveRequest) -> FeasibilityReport:
@@ -74,8 +119,9 @@ def audit(request: SolveRequest) -> FeasibilityReport:
     notes: list[str] = []
 
     days = len(request.days)
-    runs = _maximal_run_lengths(request.time_slots)
-    longest_block = max(runs) if runs else 0
+    runs = _slot_runs(request.time_slots)
+    run_totals = [sum(r) for r in runs]
+    longest_block = max(run_totals) if run_totals else 0
 
     if not request.practicals or not request.days or not request.time_slots:
         return FeasibilityReport(
@@ -135,6 +181,19 @@ def audit(request: SolveRequest) -> FeasibilityReport:
                 message=(
                     f"This practical needs {p.duration_minutes} continuous minutes, but the longest "
                     f"teaching block is only {longest_block} minutes."
+                ),
+                practical_id=p.id, subject_id=p.subject_id,
+            ))
+            continue
+        if not _duration_fits(runs, p.duration_minutes):
+            period_lengths = sorted({length for run in runs for length in run})
+            blockers.append(BlockerItem(
+                code="DURATION_NOT_ALIGNED",
+                message=(
+                    f"This practical is {p.duration_minutes} minutes, but no run of back-to-back "
+                    f"teaching periods adds up to exactly that (period lengths: "
+                    f"{', '.join(str(x) for x in period_lengths)} min). Set the duration to a sum of "
+                    f"consecutive periods, or adjust the period layout."
                 ),
                 practical_id=p.id, subject_id=p.subject_id,
             ))

@@ -26,4 +26,20 @@ public interface PracticalRepository extends JpaRepository<Practical, Long> {
             order by s.subjectName, b.batchName
             """)
     List<Practical> findActiveForTerm(Long termId);
+
+    /**
+     * Schedulable demand for a term, optionally narrowed to one department.
+     * A null {@code departmentId} returns the whole term, so generation can be
+     * scoped to a single department instead of co-scheduling every department.
+     */
+    @Query("""
+            select p from Practical p
+            join fetch p.subject s
+            join fetch p.batch b
+            where p.academicTerm.id = :termId
+              and p.status = edu.batchmaker.domain.enums.RecordStatus.ACTIVE
+              and (:departmentId is null or s.department.id = :departmentId)
+            order by s.subjectName, b.batchName
+            """)
+    List<Practical> findActiveForTerm(Long termId, Long departmentId);
 }

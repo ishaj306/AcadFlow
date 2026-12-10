@@ -113,26 +113,31 @@ public class TimetableController {
     // ------------------------------------------------------------ scoped views
 
     @GetMapping("/faculty/{facultyId}")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD') or @access.isSelfFaculty(#facultyId)")
     public TimetableDetailResponse forFaculty(@PathVariable Long facultyId) {
         return timetableService.forFaculty(facultyId);
     }
 
     @GetMapping("/student/{studentId}")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD') or @access.isSelfStudent(#studentId)")
     public TimetableDetailResponse forStudent(@PathVariable Long studentId) {
         return timetableService.forStudent(studentId);
     }
 
     @GetMapping("/batch/{batchId}")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD','FACULTY')")
     public TimetableDetailResponse forBatch(@PathVariable Long batchId) {
         return timetableService.forBatch(batchId);
     }
 
     @GetMapping("/lab/{labId}")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD','FACULTY')")
     public TimetableDetailResponse forLab(@PathVariable Long labId) {
         return timetableService.forLab(labId);
     }
 
     @GetMapping("/division")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD','FACULTY')")
     public TimetableDetailResponse forDivision(@RequestParam(required = false) Long departmentId,
                                                @RequestParam(required = false) Integer semester,
                                                @RequestParam String division) {

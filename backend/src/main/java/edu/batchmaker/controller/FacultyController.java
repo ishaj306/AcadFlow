@@ -47,6 +47,7 @@ public class FacultyController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD') or @access.isSelfFaculty(#id)")
     public FacultyResponse get(@PathVariable Long id) {
         return facultyService.get(id);
     }
@@ -89,18 +90,20 @@ public class FacultyController {
     }
 
     @GetMapping("/{id}/availability")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD') or @access.isSelfFaculty(#id)")
     public List<AvailabilityEntryDto> availability(@PathVariable Long id) {
         return facultyService.availability(id);
     }
 
     @PutMapping("/{id}/availability")
-    @PreAuthorize("hasAnyRole('ADMIN','HOD','FACULTY')")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD') or @access.isSelfFaculty(#id)")
     public List<AvailabilityEntryDto> replaceAvailability(@PathVariable Long id,
                                                           @Valid @RequestBody List<AvailabilityEntryDto> entries) {
         return facultyService.replaceAvailability(id, entries);
     }
 
     @GetMapping("/{id}/leaves")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD') or @access.isSelfFaculty(#id)")
     public List<LeaveResponse> leaves(@PathVariable Long id) {
         return facultyService.leaves(id);
     }
@@ -113,7 +116,7 @@ public class FacultyController {
 
     @PostMapping("/leaves")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','HOD','FACULTY')")
+    @PreAuthorize("hasAnyRole('ADMIN','HOD') or @access.isSelfFaculty(#request.facultyId())")
     public LeaveResponse submitLeave(@Valid @RequestBody LeaveRequest request) {
         return facultyService.submitLeave(request);
     }
