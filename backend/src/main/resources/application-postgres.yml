@@ -3,12 +3,22 @@
 # change required to move off H2 is this connection block.
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/batchmaker
+    # Credentials come from the environment; there is no shipped default, so the
+    # application fails to start rather than run with a known password. See
+    # .env.example at the repository root.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/batchmaker}
     driver-class-name: org.postgresql.Driver
-    username: batchmaker
-    password: batchmaker
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
   h2:
     console:
       enabled: false
+
+# Do not echo exception messages or binding details in production responses;
+# the dev profile keeps them on for debugging.
+server:
+  error:
+    include-message: never
+    include-binding-errors: never

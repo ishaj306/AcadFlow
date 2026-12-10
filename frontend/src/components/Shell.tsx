@@ -109,7 +109,7 @@ export default function Shell() {
             PB
           </div>
           <div className="leading-tight">
-            <div className="text-[13px] font-semibold text-white">Practical Scheduler</div>
+            <div className="text-[13px] font-semibold text-white">AcadFlow</div>
             <div className="text-[10px] tracking-wide text-navy-300 uppercase">
               College Administration
             </div>

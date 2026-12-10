@@ -63,7 +63,8 @@ export default function Reports() {
     enabled: kind === 'workload',
   })
 
-  const entries = timetable.data?.entries ?? []
+  // Stable reference so the memos below only recompute when the data changes.
+  const entries = useMemo(() => timetable.data?.entries ?? [], [timetable.data])
 
   const choices = useMemo(() => {
     const map = new Map<string, string>()

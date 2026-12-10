@@ -66,7 +66,10 @@ batchmaker:
     jwt:
       secret: "dev-only-change-me-batchmaker-timetable-signing-key-2026"
       issuer: batchmaker
-      access-token-minutes: 480
+      # Shorter-lived tokens limit the window a leaked token is usable. Clients
+      # re-authenticate via /api/auth/refresh. Override with
+      # BATCHMAKER_SECURITY_JWT_ACCESS_TOKEN_MINUTES.
+      access-token-minutes: 120
   solver:
     base-url: http://127.0.0.1:8090
     connect-timeout-seconds: 10

@@ -338,11 +338,13 @@ business logic and DTOs are used throughout, so entities never reach the wire.
   server from the live published timetable and the faculty-workload report
   (`GET /api/reports/{timetable,workload}/export?format=xlsx|pdf`).
 - **Automated tests.** A JUnit suite covers the shared importer (CSV/Excel
-  parsing, header validation, quoting, BOM) and server-side authorization
-  (each role against protected endpoints) — 13 tests, run with `mvn test`. These
-  complement `scripts/demo-scenario.ps1` (24 assertions over the full workflow)
-  and `solver/smoke_test.py` (asserts every hard constraint holds on a solved
-  schedule).
+  parsing, header validation, quoting, BOM), server-side authorization (each role
+  against protected endpoints) and batch-generation behaviour — run with
+  `./mvnw test`. The solver has `smoke_test.py` (asserts every hard constraint
+  holds on a solved schedule) and `test_feasibility.py` (pins the feasibility
+  pre-check to the engine's exact slot/duration fit rule). All three suites run
+  in CI (`.github/workflows/ci.yml`) alongside the frontend type-check, lint and
+  build; `scripts/demo-scenario.ps1` exercises the full workflow end to end.
 
 ## Known gaps
 

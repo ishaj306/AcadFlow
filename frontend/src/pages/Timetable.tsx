@@ -175,7 +175,8 @@ export default function Timetable() {
       }),
   })
 
-  const entries = detail.data?.entries ?? []
+  // Stable reference so memos keyed on it only recompute when the data changes.
+  const entries = useMemo(() => detail.data?.entries ?? [], [detail.data])
 
   const options = useMemo(() => {
     const divisions = new Set<string>()

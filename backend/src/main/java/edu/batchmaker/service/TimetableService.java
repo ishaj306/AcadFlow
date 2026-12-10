@@ -78,10 +78,10 @@ public class TimetableService {
     @Transactional
     public GenerationResultResponse generate(TimetableGenerateRequest request) {
         AcademicTerm term = masterDataService.requireCurrentTerm();
-        requirePracticals(term);
+        requirePracticals(term, request.departmentId());
 
         double maxSeconds = request.maxSeconds() == null ? 30 : request.maxSeconds();
-        var snapshot = assembler.assemble(term, maxSeconds, List.of(), List.of());
+        var snapshot = assembler.assemble(term, maxSeconds, List.of(), List.of(), request.departmentId());
 
         SolverPayload.Request solverRequest = request.weights() == null
                 ? snapshot.request()
@@ -98,13 +98,13 @@ public class TimetableService {
     @Transactional
     public List<GenerationResultResponse> generateOptions(TimetableGenerateRequest request) {
         AcademicTerm term = masterDataService.requireCurrentTerm();
-        requirePracticals(term);
+        requirePracticals(term, request.departmentId());
 
         // Three solves share one time budget, so cap each so the whole call
         // stays inside the solver's HTTP read timeout.
         double requested = request.maxSeconds() == null ? 30 : request.maxSeconds();
         double perOption = Math.min(requested, 30);
-        var snapshot = assembler.assemble(term, perOption, List.of(), List.of());
+        var snapshot = assembler.assemble(term, perOption, List.of(), List.of(), request.departmentId());
 
         String baseName = (request.name() == null || request.name().isBlank())
                 ? "Timetable " + term.getLabel()
@@ -132,10 +132,13 @@ public class TimetableService {
         return results;
     }
 
-    private void requirePracticals(AcademicTerm term) {
-        if (practicalRepository.findActiveForTerm(term.getId()).isEmpty()) {
+    private void requirePracticals(AcademicTerm term, Long departmentId) {
+        if (practicalRepository.findActiveForTerm(term.getId(), departmentId).isEmpty()) {
             throw new ApiException(ErrorCode.NO_FEASIBLE_SCHEDULE,
-                    "There are no practicals to schedule. Generate practical batches first.");
+                    departmentId == null
+                            ? "There are no practicals to schedule. Generate practical batches first."
+                            : "There are no practicals for the selected department. "
+                              + "Generate practical batches for it first.");
         }
     }
 

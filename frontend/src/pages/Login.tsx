@@ -37,7 +37,7 @@ export default function Login() {
             PB
           </div>
           <div>
-            <div className="text-[15px] font-semibold text-white">Practical Scheduler</div>
+            <div className="text-[15px] font-semibold text-white">AcadFlow</div>
             <div className="text-[11px] tracking-wide text-navy-300 uppercase">
               College Administration System
             </div>
@@ -80,7 +80,7 @@ export default function Login() {
             <div className="flex h-9 w-9 items-center justify-center rounded bg-navy-900 text-sm font-bold text-white">
               PB
             </div>
-            <div className="text-[15px] font-semibold text-navy-900">Practical Scheduler</div>
+            <div className="text-[15px] font-semibold text-navy-900">AcadFlow</div>
           </div>
 
           <h2 className="text-lg font-semibold text-navy-900">Sign in</h2>
